@@ -198,7 +198,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
       grid.appendChild(card);
     });
     content.appendChild(grid);
-    content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+    if(list.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
   }
 
   function buildsView(){
@@ -219,7 +219,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
       grid.appendChild(el('div',{class:'card notch'},[hit, remover('builds',it.id)]));
     });
     content.appendChild(grid);
-    content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+    if(gallery.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
   }
 
   function render(){
