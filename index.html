@@ -58,16 +58,10 @@ button.del{position:absolute;top:10px;right:10px;padding:2px 9px;background:#000
 <script>
 (function(){
   var LOGO = 'data:image/png;base64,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';
-  var state = JSON.parse(document.getElementById('state').textContent);
-  var draft = JSON.parse(JSON.stringify(state));
-  var isAdmin = location.hash === '#admin';
-  var dirty = false, pendingImg = null;
-  var KEY = 'board-draft-v1';
-  if(isAdmin){ try{ var s = localStorage.getItem(KEY); if(s){ draft = JSON.parse(s); dirty = true; } }catch(e){} }
+  var draft = JSON.parse(document.getElementById('state').textContent);
   var app = document.getElementById('app');
   var viewer = document.getElementById('viewer');
   viewer.onclick = function(){ viewer.style.display = 'none'; };
-
   function el(tag, props, kids){
     var e = document.createElement(tag);
     Object.keys(props||{}).forEach(function(k){
@@ -80,117 +74,27 @@ button.del{position:absolute;top:10px;right:10px;padding:2px 9px;background:#000
     return e;
   }
   function host(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return ''; } }
-  function safeUrl(u){
-    u = (u||'').trim();
-    if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
-    try{ var p = new URL(u); return /^https?:$/.test(p.protocol) ? p.href : ''; }catch(e){ return ''; }
-  }
-  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-  function keep(){ dirty = true; try{ localStorage.setItem(KEY, JSON.stringify(draft)); }catch(e){} }
-
-  function shrink(file){
-    return new Promise(function(resolve, reject){
-      var r = new FileReader();
-      r.onerror = reject;
-      r.onload = function(){
-        var img = new Image();
-        img.onerror = reject;
-        img.onload = function(){
-          var s = Math.min(1, 1400 / Math.max(img.width, img.height));
-          var c = document.createElement('canvas');
-          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', 0.82));
-        };
-        img.src = r.result;
-      };
-      r.readAsDataURL(file);
-    });
-  }
-
-  function render(){
-    document.title = draft.title;
-    app.textContent = '';
-    if(isAdmin){
-      var t = el('input',{type:'text',value:draft.title,placeholder:'Site title'});
-      t.oninput = function(){ draft.title = t.value; keep(); };
-      var st = el('input',{type:'text',value:draft.subtitle,placeholder:'Subtitle'});
-      st.oninput = function(){ draft.subtitle = st.value; keep(); };
-      var ti = el('input',{type:'text',placeholder:'Title (e.g. Season 1 files)'});
-      var ui = el('input',{type:'url',placeholder:'Paste MediaFire / Google Drive link (optional)'});
-      var file = el('input',{type:'file',accept:'image/*',style:'display:none'});
-      var picked = el('p',{class:'note',text:pendingImg?'Image ready.':'No image chosen. You can also paste a screenshot with Ctrl+V.'});
-      file.onchange = function(){ if(file.files[0]) shrink(file.files[0]).then(function(d){ pendingImg = d; picked.textContent = 'Image ready.'; }); };
-      var add = el('button',{class:'primary',text:'Add to board',onclick:function(){
-        var url = safeUrl(ui.value);
-        if(ui.value.trim() && !url){ alert('That link is not valid.'); return; }
-        if(!url && !pendingImg){ alert('Add a link, an image, or both.'); return; }
-        draft.items.unshift({id:uid(),url:url,title:ti.value.trim(),img:pendingImg||''});
-        pendingImg = null; keep(); render();
-      }});
-      var dl = el('button',{class:'primary',text:'Download updated site',onclick:download});
-      dl.disabled = !dirty;
-      app.appendChild(el('div',{class:'admin'},[
-        el('h2',{text:'Owner mode'}),
-        el('div',{class:'row'},[t,st]),
-        el('div',{class:'row'},[ti,ui]),
-        el('div',{class:'row'},[el('button',{text:'Choose photo / screenshot',onclick:function(){ file.click(); }}),add,dl]),
-        file,picked,
-        el('p',{class:'note',text:'Changes only exist on this device until you download the file and upload it to your host again.'})
-      ]));
-    }
-    var hero = el('div',{class:'hero'},[
-      el('img',{class:'logo',src:LOGO,alt:''}),
-      el('div',{},[el('h1',{text:draft.title}), el('p',{class:'sub',text:draft.subtitle})])
+  document.title = draft.title;
+  app.appendChild(el('div',{class:'hero'},[
+    el('img',{class:'logo',src:LOGO,alt:''}),
+    el('div',{},[el('h1',{text:draft.title}), el('p',{class:'sub',text:draft.subtitle})])
+  ]));
+  if(!draft.items.length) app.appendChild(el('div',{class:'empty',text:'Nothing here yet.'}));
+  var grid = el('div',{class:'grid'});
+  draft.items.forEach(function(it){
+    var thumb = it.img ? el('img',{class:'thumb',src:it.img,alt:it.title||'',loading:'lazy'})
+                       : el('div',{class:'ph'},[el('img',{src:LOGO,alt:''})]);
+    var meta = el('div',{class:'meta'},[
+      el('b',{text:it.title || (it.url ? host(it.url) : 'Photo')}),
+      it.url ? el('small',{text:host(it.url)}) : null
     ]);
-    app.appendChild(hero);
-    if(!draft.items.length) app.appendChild(el('div',{class:'empty',text:'Nothing here yet.'}));
-    var grid = el('div',{class:'grid'});
-    draft.items.forEach(function(it){
-      var thumb = it.img ? el('img',{class:'thumb',src:it.img,alt:it.title||'',loading:'lazy'})
-                         : el('div',{class:'ph'},[el('img',{src:LOGO,alt:''})]);
-      var meta = el('div',{class:'meta'},[
-        el('b',{text:it.title || (it.url ? host(it.url) : 'Photo')}),
-        it.url ? el('small',{text:host(it.url)}) : null
-      ]);
-      var hit = it.url
-        ? el('a',{class:'hit',href:it.url,target:'_blank',rel:'noopener noreferrer'},[thumb,meta])
-        : el('div',{class:'hit',tabindex:'0',role:'button',onclick:function(){ viewer.querySelector('img').src = it.img; viewer.style.display='flex'; },
-            onkeydown:function(e){ if(e.key==='Enter'){ e.target.click(); } }},[thumb,meta]);
-      var card = el('div',{class:'card notch'},[hit]);
-      if(isAdmin) card.appendChild(el('button',{class:'del',text:'x',title:'Delete',onclick:function(){
-        if(!confirm('Delete this item?')) return;
-        draft.items = draft.items.filter(function(x){ return x.id !== it.id; });
-        keep(); render();
-      }}));
-      grid.appendChild(card);
-    });
-    app.appendChild(grid);
-  }
-
-  function download(){
-    var clone = document.documentElement.cloneNode(true);
-    clone.querySelector('#app').textContent = '';
-    var v = clone.querySelector('#viewer'); v.removeAttribute('style'); v.querySelector('img').removeAttribute('src');
-    clone.querySelector('title').textContent = draft.title;
-    clone.querySelector('#state').textContent = JSON.stringify(draft).replace(/</g,'\\u003c');
-    var html = '<!doctype html>\n' + clone.outerHTML;
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([html],{type:'text/html'}));
-    a.download = 'index.html';
-    document.body.appendChild(a); a.click(); a.remove();
-    try{ localStorage.removeItem(KEY); }catch(e){}
-    dirty = false; render();
-  }
-
-  document.addEventListener('paste', function(ev){
-    if(!isAdmin || !ev.clipboardData) return;
-    var items = ev.clipboardData.items || [];
-    for(var i=0;i<items.length;i++){
-      if(items[i].type.indexOf('image/')===0){ shrink(items[i].getAsFile()).then(function(d){ pendingImg = d; render(); }); break; }
-    }
+    var hit = it.url
+      ? el('a',{class:'hit',href:it.url,target:'_blank',rel:'noopener noreferrer'},[thumb,meta])
+      : el('div',{class:'hit',tabindex:'0',role:'button',onclick:function(){ viewer.querySelector('img').src = it.img; viewer.style.display='flex'; },
+          onkeydown:function(e){ if(e.key==='Enter'){ e.target.click(); } }},[thumb,meta]);
+    grid.appendChild(el('div',{class:'card notch'},[hit]));
   });
-  render();
+  app.appendChild(grid);
 })();
 </script>
 </body>
