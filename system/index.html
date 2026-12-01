@@ -74,6 +74,14 @@ textarea:focus{outline:none;border-color:var(--paper)}
 #viewer figcaption{color:var(--paper);text-align:center}
 .vnav{position:absolute;top:50%;transform:translateY(-50%);font-size:1.6rem;padding:8px 14px;z-index:2}
 .vnav.prev{left:10px}.vnav.next{right:10px}
+
+.socials{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.sbtn{border:1px solid #cfcfcf;background:#0b0b0b;color:var(--paper);padding:8px 20px;letter-spacing:1px;font-size:.8rem;text-decoration:none;font-family:"Courier New",monospace}
+.sbtn:hover,.sbtn:focus-visible{background:var(--paper);color:#000}
+.desc{margin:6px 0;color:#c8c8c8;font-size:.88rem;white-space:pre-line;word-break:break-word}
+.card:hover .desc,.card:focus-within .desc{color:#333}
+.admin details.sub{margin-top:12px;border-top:1px solid #3a3a3a;padding-top:10px}
+.admin summary{cursor:pointer;font-weight:600;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -110,7 +118,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
   function normalize(s){
     s = s || {};
-    return {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice()};
+    return {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice(), tiktok: (s.tiktok||[]).slice(), discord: (s.discord||[]).slice()};
   }
   function shrink(file){
     return new Promise(function(resolve, reject){
@@ -164,7 +172,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
   });
 
   var ownerOn = false, editing = false;
-  function route(){ var h = location.hash.replace('#',''); return (h==='links'||h==='builds') ? h : ''; }
+  function route(){ var h = location.hash.replace('#',''); return (h==='links'||h==='builds'||h==='tiktok'||h==='discord') ? h : ''; }
   function plural(n, w){ return n + ' ' + w + (n===1?'':'s'); }
   function remover(kind, id){
     return editing ? el('button',{class:'del',text:'x',title:'Delete',onclick:function(e){ e.stopPropagation(); removeItem(kind,id); }}) : null;
@@ -181,6 +189,10 @@ textarea:focus{outline:none;border-color:var(--paper)}
     content.appendChild(el('div',{class:'tiles'},[
       tile('#links','MOD LINKS',plural(data.links.length,'link')),
       tile('#builds','BUILDS & PROGRESS',plural(data.builds.length,'screenshot'))
+    ]));
+    content.appendChild(el('div',{class:'socials'},[
+      el('a',{class:'sbtn',href:'#tiktok',text:'TIKTOK'}),
+      el('a',{class:'sbtn',href:'#discord',text:'DISCORD'})
     ]));
   }
   function linksView(){
@@ -218,6 +230,29 @@ textarea:focus{outline:none;border-color:var(--paper)}
     content.appendChild(grid);
     if(gallery.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
   }
+  function socialView(kind){
+    var label = kind === 'tiktok' ? 'TIKTOK' : 'DISCORD';
+    content.appendChild(el('a',{class:'back',href:'#',text:'< Back to dashboard'}));
+    content.appendChild(el('h2',{class:'sec',text:label}));
+    var list = data[kind];
+    if(!list.length) content.appendChild(el('div',{class:'empty',text:'No links yet.'}));
+    var grid = el('div',{class:'grid'});
+    list.forEach(function(it){
+      var thumb = it.img ? el('img',{class:'thumb',src:src(it.img),alt:it.title||'',loading:'lazy'})
+                         : el('div',{class:'ph'},[el('img',{src:LOGO,alt:''})]);
+      var meta = el('div',{class:'meta'},[
+        el('b',{text:it.title || host(it.url)}),
+        it.desc ? el('p',{class:'desc',text:it.desc}) : null,
+        el('small',{text:host(it.url)})
+      ]);
+      grid.appendChild(el('div',{class:'card notch'},[
+        el('a',{class:'hit',href:it.url,target:'_blank',rel:'noopener noreferrer'},[thumb,meta]),
+        remover(kind,it.id)
+      ]));
+    });
+    content.appendChild(grid);
+    if(list.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+  }
   function render(){
     document.title = data.title;
     content.textContent = '';
@@ -225,7 +260,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
       content.appendChild(el('div',{class:'empty',text: loadError || 'Loading...'}));
     }else{
       var r = route();
-      if(r === 'links') linksView(); else if(r === 'builds') buildsView(); else dashboard();
+      if(r === 'links') linksView(); else if(r === 'builds') buildsView(); else if(r === 'tiktok' || r === 'discord') socialView(r); else dashboard();
     }
     if(editing) refreshPanel();
   }
@@ -336,6 +371,44 @@ textarea:focus{outline:none;border-color:var(--paper)}
     ]));
   }
 
+  function socialBlock(kind, label){
+    var pic = null;
+    var t = el('input',{type:'text',placeholder:'Title'});
+    var u = el('input',{type:'url',placeholder:label + ' link'});
+    var d = el('textarea',{placeholder:'Description (optional)',style:'min-height:56px'});
+    var f = el('input',{type:'file',accept:'image/*',style:'display:none'});
+    var note = el('p',{class:'note',text:'Picture is optional.'});
+    f.onchange = function(){ if(f.files[0]) shrink(f.files[0]).then(function(x){ pic = x; note.textContent = 'Picture ready.'; }); };
+    var add = el('button',{class:'primary',text:'Add ' + label + ' link',onclick:function(){
+      var url = safeUrl(u.value);
+      if(!url){ alert('That link is not valid.'); return; }
+      data[kind].unshift({id:uid(), title:t.value.trim(), url:url, desc:d.value.trim(), img:pic||''});
+      t.value=''; u.value=''; d.value=''; pic=null; note.textContent='Picture is optional.';
+      touch(); say('Added 1 ' + label + ' link. Press Publish to website.');
+    }});
+    var bulk = el('textarea',{placeholder:'Many at once, one per line:\nTitle | link | description'});
+    var addB = el('button',{text:'Add all',onclick:function(){
+      var good = [], bad = 0;
+      bulk.value.split('\n').forEach(function(line){
+        line = line.trim(); if(!line) return;
+        var parts = line.split('|').map(function(x){ return x.trim(); });
+        var title = '', url = parts[0], desc = '';
+        if(parts.length > 1){ title = parts[0]; url = parts[1]; desc = parts.slice(2).join(' | '); }
+        url = safeUrl(url);
+        if(url) good.push({id:uid(), title:title, url:url, desc:desc, img:''}); else bad++;
+      });
+      if(!good.length){ say('No valid links found.'); return; }
+      data[kind] = good.concat(data[kind]); bulk.value = ''; touch();
+      say('Added ' + good.length + ' ' + label + ' link' + (good.length===1?'':'s') + (bad ? ' (' + bad + ' skipped: not valid)' : '') + '. Press Publish to website.');
+    }});
+    return el('details',{class:'sub'},[
+      el('summary',{text:label + ' links (add many)'}),
+      el('div',{class:'row',style:'margin-top:8px'},[t,u]), d,
+      el('div',{class:'row',style:'margin-top:8px'},[el('button',{text:'Add picture',onclick:function(){ f.click(); }}), add, f]),
+      note, bulk, el('div',{class:'row',style:'margin-top:8px'},[addB])
+    ]);
+  }
+
   function editorView(){
     editing = true; box.textContent = '';
     var t = el('input',{type:'text',value:data.title,placeholder:'Welcome title'});
@@ -401,6 +474,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
       lnote, bulk, el('div',{class:'row',style:'margin-top:8px'},[addB]),
       el('h3',{text:'BUILDS & PROGRESS'}),
       cap, drop, pick,
+      socialBlock('tiktok','TIKTOK'), socialBlock('discord','DISCORD'),
       el('h3',{text:'Save'}),
       el('div',{class:'row'},[pubBtn,
         el('button',{text:'Hide panel',onclick:function(){ ls(UI,null); editing=false; box.textContent=''; render(); }}),
@@ -416,7 +490,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
     if(!dirty){ say('No changes to publish.'); return; }
     busy = true; refreshPanel();
     try{
-      var all = data.links.concat(data.builds);
+      var all = data.links.concat(data.builds, data.tiktok, data.discord);
       var ups = all.filter(function(it){ return it.img && it.img.indexOf('data:') === 0; });
       for(var i=0;i<ups.length;i++){
         var it = ups[i], p = 'img/' + it.id + '.jpg';
