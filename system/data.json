@@ -22,5 +22,23 @@
    "img": "img/mx3zz8banvax.jpg",
    "date": "2026-12-01"
   }
+ ],
+ "tiktok": [
+  {
+   "id": "mx44w5wg9878",
+   "title": "Earl06s",
+   "url": "https://www.tiktok.com/@earl06s",
+   "desc": "TIKTOK NI POGI",
+   "img": "img/mx44w5wg9878.jpg"
+  }
+ ],
+ "discord": [
+  {
+   "id": "mx44xtg86vhf",
+   "title": "DC ni POGI",
+   "url": "https://discord.gg/P9v7gCDSD",
+   "desc": "DC KO G!!!",
+   "img": "img/mx44xtg86vhf.jpg"
+  }
  ]
 }
