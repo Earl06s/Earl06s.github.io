@@ -90,6 +90,8 @@ textarea:focus{outline:none;border-color:var(--paper)}
 .fld input,.fld textarea{width:100%}
 .admin details.more{margin-top:10px}
 .admin details.more summary{font-weight:400;color:var(--dim)}
+h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;font-weight:400;margin:30px 0 14px}
+.admin h3.psub{margin:18px 0 8px;font-size:.95rem;border-top:1px solid #3a3a3a;padding-top:14px}
 .savebar{border-top:1px solid #3a3a3a;padding-top:12px}
 </style>
 </head>
@@ -133,7 +135,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
   function normalize(s){
     s = s || {};
-    return {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice(), tiktok: (s.tiktok||[]).slice(), discord: (s.discord||[]).slice(), schematics: (s.schematics||[]).slice()};
+    return {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice(), tiktok: (s.tiktok||[]).slice(), discord: (s.discord||[]).slice(), schematics: (s.schematics||[]).slice(), schematicImages: (s.schematicImages||[]).slice()};
   }
   function shrink(file){
     return new Promise(function(resolve, reject){
@@ -229,22 +231,28 @@ textarea:focus{outline:none;border-color:var(--paper)}
     content.appendChild(grid);
     if(list.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
   }
+  function imageGrid(list, kind){
+    gallery = list;
+    var grid = el('div',{class:'grid'});
+    list.forEach(function(it, i){
+      var meta = el('div',{class:'meta'},[el('b',{text:it.title || 'Screenshot'}), it.date ? el('small',{text:it.date}) : null]);
+      var hit = el('div',{class:'hit',tabindex:'0',role:'button',
+        onclick:function(){ gallery = list; show(i); },
+        onkeydown:function(e){ if(e.key==='Enter'){ gallery = list; show(i); } }},
+        [el('img',{class:'thumb',src:src(it.img),alt:it.title||'',loading:'lazy'}), meta]);
+      grid.appendChild(el('div',{class:'card notch'},[hit, remover(kind, it.id)]));
+    });
+    return grid;
+  }
+  function bottomBack(n){
+    if(n > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+  }
   function buildsView(){
     content.appendChild(el('a',{class:'back',href:'#',text:'< Back to dashboard'}));
     content.appendChild(el('h2',{class:'sec',text:'BUILDS & PROGRESS'}));
-    gallery = data.builds;
-    if(!gallery.length) content.appendChild(el('div',{class:'empty',text:'No screenshots yet.'}));
-    var grid = el('div',{class:'grid'});
-    gallery.forEach(function(it, i){
-      var meta = el('div',{class:'meta'},[el('b',{text:it.title || 'Screenshot'}), it.date ? el('small',{text:it.date}) : null]);
-      var hit = el('div',{class:'hit',tabindex:'0',role:'button',
-        onclick:function(){ show(i); },
-        onkeydown:function(e){ if(e.key==='Enter'){ show(i); } }},
-        [el('img',{class:'thumb',src:src(it.img),alt:it.title||'',loading:'lazy'}), meta]);
-      grid.appendChild(el('div',{class:'card notch'},[hit, remover('builds',it.id)]));
-    });
-    content.appendChild(grid);
-    if(gallery.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+    if(!data.builds.length) content.appendChild(el('div',{class:'empty',text:'No screenshots yet.'}));
+    content.appendChild(imageGrid(data.builds, 'builds'));
+    bottomBack(data.builds.length);
   }
   function socialView(kind){
     var label = {tiktok:'TIKTOK', discord:'DISCORD', schematics:'SCHEMATIC'}[kind];
@@ -267,7 +275,14 @@ textarea:focus{outline:none;border-color:var(--paper)}
       ]));
     });
     content.appendChild(grid);
-    if(list.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+    var total = list.length;
+    if(kind === 'schematics'){
+      content.appendChild(el('h3',{class:'subsec',text:'IMAGES'}));
+      if(!data.schematicImages.length) content.appendChild(el('div',{class:'empty',text:'No images yet.'}));
+      content.appendChild(imageGrid(data.schematicImages, 'schematicImages'));
+      total += data.schematicImages.length;
+    }
+    bottomBack(total);
   }
   function render(){
     document.title = data.title;
@@ -391,6 +406,30 @@ textarea:focus{outline:none;border-color:var(--paper)}
     ]));
   }
 
+  var imgInputs = {}, activeTab = '';
+  function imageUploader(kind, key){
+    var cap = el('input',{type:'text'});
+    var pick = el('input',{type:'file',accept:'image/*',multiple:'multiple',style:'display:none'});
+    imgInputs[key] = pick;
+    async function addImages(files){
+      var list = Array.prototype.filter.call(files, function(f){ return f.type.indexOf('image/') === 0; });
+      if(!list.length){ say('Those files are not images.'); return; }
+      var made = [], today = new Date().toISOString().slice(0,10);
+      for(var i=0;i<list.length;i++){
+        say('Preparing image ' + (i+1) + ' of ' + list.length + '...');
+        try{ made.push({id:uid(), title:cap.value.trim(), img:await shrink(list[i]), date:today}); }catch(e){}
+      }
+      data[kind] = made.concat(data[kind]); touch();
+      say('Added ' + made.length + ' image' + (made.length===1?'':'s') + '. Press Publish to website.');
+    }
+    pick.onchange = function(){ addImages(pick.files); pick.value = ''; };
+    var drop = el('div',{class:'drop',text:'Click or drop images here. You can also press Ctrl+V to paste screenshots.',onclick:function(){ pick.click(); }});
+    drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = function(){ drop.classList.remove('over'); };
+    drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('over'); addImages(e.dataTransfer.files); };
+    return el('div',{},[field('Caption for the pictures (optional)', cap), drop, pick]);
+  }
+
   function field(label, node){ return el('label',{class:'fld'},[el('span',{text:label}), node]); }
 
   function linkPane(kind, label, withDesc){
@@ -446,34 +485,21 @@ textarea:focus{outline:none;border-color:var(--paper)}
     st.oninput = function(){ data.subtitle = st.value; touch(); };
     var textPane = el('div',{},[field('Title', t), field('Message', st)]);
 
-    var cap = el('input',{type:'text'});
-    var pick = el('input',{type:'file',accept:'image/*',multiple:'multiple',style:'display:none'});
-    async function addImages(files){
-      var list = Array.prototype.filter.call(files, function(f){ return f.type.indexOf('image/') === 0; });
-      if(!list.length){ say('Those files are not images.'); return; }
-      var made = [], today = new Date().toISOString().slice(0,10);
-      for(var i=0;i<list.length;i++){
-        say('Preparing image ' + (i+1) + ' of ' + list.length + '...');
-        try{ made.push({id:uid(), title:cap.value.trim(), img:await shrink(list[i]), date:today}); }catch(e){}
-      }
-      data.builds = made.concat(data.builds); touch();
-      say('Added ' + made.length + ' screenshot' + (made.length===1?'':'s') + '. Press Publish to website.');
-    }
-    pick.onchange = function(){ addImages(pick.files); pick.value = ''; };
-    var drop = el('div',{class:'drop',text:'Click or drop images here. You can also press Ctrl+V to paste screenshots.',onclick:function(){ pick.click(); }});
-    drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('over'); };
-    drop.ondragleave = function(){ drop.classList.remove('over'); };
-    drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('over'); addImages(e.dataTransfer.files); };
-    var buildsPane = el('div',{},[field('Caption for the pictures (optional)', cap), drop, pick]);
+    var buildsPane = imageUploader('builds','builds');
+    var schemPane = el('div',{},[
+      linkPane('schematics','SCHEMATIC',true),
+      el('h3',{class:'psub',text:'Images'}),
+      imageUploader('schematicImages','schem')
+    ]);
 
     var defs = [['text','WELCOME TEXT',textPane], ['links','MOD LINKS',linkPane('links','MOD LINKS',false)],
-                ['schematics','SCHEMATIC',linkPane('schematics','SCHEMATIC',true)], ['builds','BUILDS & PROGRESS',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
+                ['schematics','SCHEMATIC',schemPane], ['builds','BUILDS & PROGRESS',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
                 ['discord','DISCORD',linkPane('discord','DISCORD',true)]];
     var tabs = el('div',{class:'otabs'}), panes = {}, btns = {}, current = '';
     defs.forEach(function(d){
       panes[d[0]] = el('div',{class:'opane'},[d[2]]);
       btns[d[0]] = el('button',{text:d[1],onclick:function(){
-        current = (current === d[0]) ? '' : d[0];
+        current = (current === d[0]) ? '' : d[0]; activeTab = current;
         Object.keys(panes).forEach(function(k){ panes[k].style.display = (k === current) ? 'block' : 'none'; btns[k].classList.toggle('on', k === current); });
       }});
       tabs.appendChild(btns[d[0]]);
@@ -497,7 +523,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
     if(!dirty){ say('No changes to publish.'); return; }
     busy = true; refreshPanel();
     try{
-      var all = data.links.concat(data.builds, data.tiktok, data.discord, data.schematics);
+      var all = data.links.concat(data.builds, data.tiktok, data.discord, data.schematics, data.schematicImages);
       var ups = all.filter(function(it){ return it.img && it.img.indexOf('data:') === 0; });
       for(var i=0;i<ups.length;i++){
         var it = ups[i], p = 'img/' + it.id + '.jpg';
@@ -522,7 +548,7 @@ textarea:focus{outline:none;border-color:var(--paper)}
     var files = [], items = (e.clipboardData && e.clipboardData.items) || [];
     for(var i=0;i<items.length;i++) if(items[i].type.indexOf('image/')===0) files.push(items[i].getAsFile());
     if(files.length){
-      var inp = box.querySelector('input[type=file][multiple]');
+      var inp = (activeTab === 'schematics') ? imgInputs.schem : imgInputs.builds;
       var dt = new DataTransfer(); files.forEach(function(f){ dt.items.add(f); });
       inp.files = dt.files; inp.onchange();
     }
