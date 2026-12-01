@@ -11,6 +11,30 @@
  ],
  "builds": [
   {
+   "id": "mx4qimsgxn3o",
+   "title": "",
+   "img": "img/mx4qimsgxn3o.jpg",
+   "date": "2026-12-01"
+  },
+  {
+   "id": "mx4qij74kmy2",
+   "title": "",
+   "img": "img/mx4qij74kmy2.jpg",
+   "date": "2026-12-01"
+  },
+  {
+   "id": "mx4qic3g6ref",
+   "title": "",
+   "img": "img/mx4qic3g6ref.jpg",
+   "date": "2026-12-01"
+  },
+  {
+   "id": "mx4qhwfy4ev5",
+   "title": "",
+   "img": "img/mx4qhwfy4ev5.jpg",
+   "date": "2026-12-01"
+  },
+  {
    "id": "mx404qt4shyi",
    "title": "",
    "img": "img/mx404qt4shyi.jpg",
@@ -50,18 +74,18 @@
  ],
  "schematics": [
   {
-   "id": "mx4qc40rf3jl",
-   "title": "SCHEMATIC_files",
-   "url": "https://www.mediafire.com/file/enx5mqxznnnyqjk/schematics.zip/file",
-   "img": "img/mx4qc40rf3jl.jpg",
-   "desc": "LAHAT NG SCHEMATIC KO G!!!"
+   "id": "mx46epljdkg4",
+   "title": "SCHEMATIC",
+   "url": "https://www.mediafire.com/file/wpx125a4dzus7pm/schematics.zip/file",
+   "img": "",
+   "desc": "LAHAT ng Schematics to G"
   }
  ],
  "schematicImages": [
   {
-   "id": "mx4qg57dc1pe",
-   "title": "SHULKER figure",
-   "img": "img/mx4qg57dc1pe.jpg",
+   "id": "mx46hgh29i0k",
+   "title": "",
+   "img": "img/mx46hgh29i0k.jpg",
    "date": "2026-12-01"
   }
  ]
