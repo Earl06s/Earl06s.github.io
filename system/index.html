@@ -82,6 +82,15 @@ textarea:focus{outline:none;border-color:var(--paper)}
 .card:hover .desc,.card:focus-within .desc{color:#333}
 .admin details.sub{margin-top:12px;border-top:1px solid #3a3a3a;padding-top:10px}
 .admin summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+.otabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.otabs button.on{background:var(--paper);color:#000}
+.opane{display:none;border-top:1px solid #3a3a3a;padding-top:14px;margin-bottom:12px}
+.fld{display:block;margin-bottom:10px}
+.fld span{display:block;font-size:.82rem;color:var(--dim);margin-bottom:4px}
+.fld input,.fld textarea{width:100%}
+.admin details.more{margin-top:10px}
+.admin details.more summary{font-weight:400;color:var(--dim)}
+.savebar{border-top:1px solid #3a3a3a;padding-top:12px}
 </style>
 </head>
 <body>
@@ -371,22 +380,27 @@ textarea:focus{outline:none;border-color:var(--paper)}
     ]));
   }
 
-  function socialBlock(kind, label){
+  function field(label, node){ return el('label',{class:'fld'},[el('span',{text:label}), node]); }
+
+  function linkPane(kind, label, withDesc){
     var pic = null;
-    var t = el('input',{type:'text',placeholder:'Title'});
-    var u = el('input',{type:'url',placeholder:label + ' link'});
-    var d = el('textarea',{placeholder:'Description (optional)',style:'min-height:56px'});
+    var t = el('input',{type:'text'});
+    var u = el('input',{type:'url',placeholder:'https://'});
+    var d = withDesc ? el('textarea',{style:'min-height:60px'}) : null;
     var f = el('input',{type:'file',accept:'image/*',style:'display:none'});
-    var note = el('p',{class:'note',text:'Picture is optional.'});
-    f.onchange = function(){ if(f.files[0]) shrink(f.files[0]).then(function(x){ pic = x; note.textContent = 'Picture ready.'; }); };
-    var add = el('button',{class:'primary',text:'Add ' + label + ' link',onclick:function(){
+    var note = el('span',{class:'note',text:'No picture'});
+    f.onchange = function(){ if(f.files[0]) shrink(f.files[0]).then(function(x){ pic = x; note.textContent = 'Picture ready'; }); };
+    var add = el('button',{class:'primary',text:'Add',onclick:function(){
       var url = safeUrl(u.value);
       if(!url){ alert('That link is not valid.'); return; }
-      data[kind].unshift({id:uid(), title:t.value.trim(), url:url, desc:d.value.trim(), img:pic||''});
-      t.value=''; u.value=''; d.value=''; pic=null; note.textContent='Picture is optional.';
-      touch(); say('Added 1 ' + label + ' link. Press Publish to website.');
+      var item = {id:uid(), title:t.value.trim(), url:url, img:pic||''};
+      if(withDesc) item.desc = d.value.trim();
+      data[kind].unshift(item);
+      t.value=''; u.value=''; if(d) d.value=''; pic=null; note.textContent='No picture';
+      touch(); say('Added 1 link to ' + label + '. Press Publish to website.');
     }});
-    var bulk = el('textarea',{placeholder:'Many at once, one per line:\nTitle | link | description'});
+    var fmt = withDesc ? 'Title | link | description' : 'Title | link';
+    var bulk = el('textarea',{placeholder:fmt,style:'min-height:70px'});
     var addB = el('button',{text:'Add all',onclick:function(){
       var good = [], bad = 0;
       bulk.value.split('\n').forEach(function(line){
@@ -395,56 +409,33 @@ textarea:focus{outline:none;border-color:var(--paper)}
         var title = '', url = parts[0], desc = '';
         if(parts.length > 1){ title = parts[0]; url = parts[1]; desc = parts.slice(2).join(' | '); }
         url = safeUrl(url);
-        if(url) good.push({id:uid(), title:title, url:url, desc:desc, img:''}); else bad++;
+        if(url){ var it = {id:uid(), title:title, url:url, img:''}; if(withDesc) it.desc = desc; good.push(it); } else bad++;
       });
       if(!good.length){ say('No valid links found.'); return; }
       data[kind] = good.concat(data[kind]); bulk.value = ''; touch();
-      say('Added ' + good.length + ' ' + label + ' link' + (good.length===1?'':'s') + (bad ? ' (' + bad + ' skipped: not valid)' : '') + '. Press Publish to website.');
+      say('Added ' + good.length + ' link' + (good.length===1?'':'s') + ' to ' + label + (bad ? ' (' + bad + ' skipped: not valid)' : '') + '. Press Publish to website.');
     }});
-    return el('details',{class:'sub'},[
-      el('summary',{text:label + ' links (add many)'}),
-      el('div',{class:'row',style:'margin-top:8px'},[t,u]), d,
-      el('div',{class:'row',style:'margin-top:8px'},[el('button',{text:'Add picture',onclick:function(){ f.click(); }}), add, f]),
-      note, bulk, el('div',{class:'row',style:'margin-top:8px'},[addB])
+    return el('div',{},[
+      field('Title', t), field('Link', u), d ? field('Description (optional)', d) : null,
+      el('div',{class:'row'},[el('button',{text:'Add picture',onclick:function(){ f.click(); }}), note, f]),
+      el('div',{class:'row'},[add]),
+      el('details',{class:'more'},[
+        el('summary',{text:'Add many at once'}),
+        el('p',{class:'note',text:'One per line: ' + fmt + '. A line with only a link also works.'}),
+        bulk, el('div',{class:'row',style:'margin-top:8px'},[addB])
+      ])
     ]);
   }
 
   function editorView(){
     editing = true; box.textContent = '';
-    var t = el('input',{type:'text',value:data.title,placeholder:'Welcome title'});
-    var st = el('input',{type:'text',value:data.subtitle,placeholder:'Welcome message'});
+    var t = el('input',{type:'text',value:data.title});
+    var st = el('input',{type:'text',value:data.subtitle});
     t.oninput = function(){ data.title = t.value; touch(); };
     st.oninput = function(){ data.subtitle = st.value; touch(); };
+    var textPane = el('div',{},[field('Title', t), field('Message', st)]);
 
-    var lt = el('input',{type:'text',placeholder:'Title (e.g. Sodium mod)'});
-    var lu = el('input',{type:'url',placeholder:'MediaFire / Google Drive link'});
-    var lf = el('input',{type:'file',accept:'image/*',style:'display:none'});
-    var lnote = el('p',{class:'note',text:'Link picture is optional.'});
-    lf.onchange = function(){ if(lf.files[0]) shrink(lf.files[0]).then(function(d){ linkImg = d; lnote.textContent = 'Link picture ready.'; }); };
-    var addL = el('button',{class:'primary',text:'Add link',onclick:function(){
-      var url = safeUrl(lu.value);
-      if(!url){ alert('That link is not valid.'); return; }
-      data.links.unshift({id:uid(), title:lt.value.trim(), url:url, img:linkImg||''});
-      lt.value=''; lu.value=''; linkImg=null; lnote.textContent='Link picture is optional.';
-      touch(); say('Added 1 link. Press Publish to website to make it live.');
-    }});
-
-    var bulk = el('textarea',{placeholder:'One link per line.\nOptional title: Sodium mod | https://www.mediafire.com/file/...\nhttps://drive.google.com/...'});
-    var addB = el('button',{text:'Add all links',onclick:function(){
-      var good = [], bad = 0;
-      bulk.value.split('\n').forEach(function(line){
-        line = line.trim(); if(!line) return;
-        var title = '', url = line, i = line.indexOf('|');
-        if(i > -1){ title = line.slice(0,i).trim(); url = line.slice(i+1).trim(); }
-        url = safeUrl(url);
-        if(url) good.push({id:uid(), title:title, url:url, img:''}); else bad++;
-      });
-      if(!good.length){ say('No valid links found.'); return; }
-      data.links = good.concat(data.links); bulk.value = ''; touch();
-      say('Added ' + good.length + ' link' + (good.length===1?'':'s') + (bad ? ' (' + bad + ' skipped: not valid)' : '') + '. Press Publish to website.');
-    }});
-
-    var cap = el('input',{type:'text',placeholder:'Caption for these screenshots (optional)'});
+    var cap = el('input',{type:'text'});
     var pick = el('input',{type:'file',accept:'image/*',multiple:'multiple',style:'display:none'});
     async function addImages(files){
       var list = Array.prototype.filter.call(files, function(f){ return f.type.indexOf('image/') === 0; });
@@ -458,30 +449,35 @@ textarea:focus{outline:none;border-color:var(--paper)}
       say('Added ' + made.length + ' screenshot' + (made.length===1?'':'s') + '. Press Publish to website.');
     }
     pick.onchange = function(){ addImages(pick.files); pick.value = ''; };
-    var drop = el('div',{class:'drop',text:'Click here, drop images, or press Ctrl+V to add many screenshots',onclick:function(){ pick.click(); }});
+    var drop = el('div',{class:'drop',text:'Click or drop images here. You can also press Ctrl+V to paste screenshots.',onclick:function(){ pick.click(); }});
     drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = function(){ drop.classList.remove('over'); };
     drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('over'); addImages(e.dataTransfer.files); };
+    var buildsPane = el('div',{},[field('Caption for the pictures (optional)', cap), drop, pick]);
+
+    var defs = [['text','WELCOME TEXT',textPane], ['links','MOD LINKS',linkPane('links','MOD LINKS',false)],
+                ['builds','BUILDS & PROGRESS',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
+                ['discord','DISCORD',linkPane('discord','DISCORD',true)]];
+    var tabs = el('div',{class:'otabs'}), panes = {}, btns = {}, current = '';
+    defs.forEach(function(d){
+      panes[d[0]] = el('div',{class:'opane'},[d[2]]);
+      btns[d[0]] = el('button',{text:d[1],onclick:function(){
+        current = (current === d[0]) ? '' : d[0];
+        Object.keys(panes).forEach(function(k){ panes[k].style.display = (k === current) ? 'block' : 'none'; btns[k].classList.toggle('on', k === current); });
+      }});
+      tabs.appendChild(btns[d[0]]);
+    });
 
     pubBtn = el('button',{class:'primary',text:'Publish to website',onclick:publish});
     statusEl = el('p',{class:'status'});
-    box.appendChild(el('div',{class:'admin'},[
-      el('h2',{text:'Owner mode'}),
-      el('div',{class:'row'},[t,st]),
-      el('h3',{text:'MOD LINKS'}),
-      el('div',{class:'row'},[lt,lu]),
-      el('div',{class:'row'},[el('button',{text:'Add link picture',onclick:function(){ lf.click(); }}), addL, lf]),
-      lnote, bulk, el('div',{class:'row',style:'margin-top:8px'},[addB]),
-      el('h3',{text:'BUILDS & PROGRESS'}),
-      cap, drop, pick,
-      socialBlock('tiktok','TIKTOK'), socialBlock('discord','DISCORD'),
-      el('h3',{text:'Save'}),
-      el('div',{class:'row'},[pubBtn,
-        el('button',{text:'Hide panel',onclick:function(){ ls(UI,null); editing=false; box.textContent=''; render(); }}),
-        el('button',{text:'Log out',onclick:function(){ ls(TOK,null); ls(UI,null); token=''; editing=false; box.textContent=''; render(); }})]),
-      statusEl,
-      el('p',{class:'note',text:'Nothing is live until you press Publish to website. It shows for visitors about a minute later.'})
-    ]));
+    var kids = [el('h2',{text:'Owner mode'}), tabs];
+    defs.forEach(function(d){ kids.push(panes[d[0]]); });
+    kids.push(el('div',{class:'row savebar'},[pubBtn,
+      el('button',{text:'Hide panel',onclick:function(){ ls(UI,null); editing=false; box.textContent=''; render(); }}),
+      el('button',{text:'Log out',onclick:function(){ ls(TOK,null); ls(UI,null); token=''; editing=false; box.textContent=''; render(); }})]));
+    kids.push(statusEl);
+    kids.push(el('p',{class:'note',text:'Changes go live only after you press Publish to website.'}));
+    box.appendChild(el('div',{class:'admin'},kids));
     refreshPanel();
   }
 
