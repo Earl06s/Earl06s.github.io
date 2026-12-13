@@ -1,14 +1,7 @@
 {
  "title": "WASSUP G!!",
  "subtitle": "ENJOY SA PAG VISIT ISA KANG TUNAY NA GANGSTA BASTA NAKA FOLLOW",
- "links": [
-  {
-   "id": "mx1mqf26snod",
-   "title": "26.2 FABRIC",
-   "url": "https://www.mediafire.com/file/f658mh5nkwxv5tj/all_in_one_pack%2521.zip/file",
-   "img": "img/mx1mqf26snod.jpg"
-  }
- ],
+ "links": [],
  "builds": [
   {
    "id": "mx4qimsgxn3o",
@@ -81,6 +74,29 @@
    "title": "SHULKER-FIGURE",
    "img": "img/mx4qmwjp1o22.jpg",
    "date": "2026-12-01"
+  }
+ ],
+ "modTitle": "MODS",
+ "modButtons": [
+  {
+   "id": "mx1mqf26snod",
+   "label": "FABRIC 26.2 PACKS",
+   "url": "https://www.mediafire.com/file/iehccrb689nyjoi/all_in_one_pack%2521.zip/file"
+  },
+  {
+   "id": "mxlfma525btk",
+   "label": "Resources",
+   "url": "https://www.mediafire.com/file/nkwajy4jh7rfntv/resourcepacks.zip/file"
+  },
+  {
+   "id": "mxlflie6mkjq",
+   "label": "Schematics",
+   "url": "https://www.mediafire.com/file/98aqiv4t2aueo9j/schematics.zip/file"
+  },
+  {
+   "id": "mxlfn5519hfp",
+   "label": "Shaders",
+   "url": "https://www.mediafire.com/file/e3ojy4cb7m1p49p/shaderpacks.zip/file"
   }
  ]
 }
