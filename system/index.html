@@ -92,6 +92,20 @@ textarea:focus{outline:none;border-color:var(--paper)}
 .admin details.more summary{font-weight:400;color:var(--dim)}
 h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;font-weight:400;margin:30px 0 14px}
 .admin h3.psub{margin:18px 0 8px;font-size:.95rem;border-top:1px solid #3a3a3a;padding-top:14px}
+.menu{max-width:520px;margin:0 auto;text-align:center}
+.mlogo{width:104px;height:104px;image-rendering:pixelated;display:block;margin:6px auto 0}
+.mtitle{font-family:"Press Start 2P","Courier New",monospace;font-size:.85rem;font-weight:400;letter-spacing:2px;margin:14px 0 32px}
+.mlist{display:flex;flex-direction:column;gap:14px;text-align:left}
+.mbtn{display:block;background:#4a4a4a;padding:3px;color:var(--paper);text-decoration:none;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.mbtn .in{display:flex;align-items:center;gap:14px;background:#000;padding:13px 16px;font-family:"Press Start 2P","Courier New",monospace;font-size:.95rem;line-height:1.3;word-break:break-word;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.mbtn .in img{width:30px;height:30px;image-rendering:pixelated;flex:none}
+a.mbtn:hover,a.mbtn:focus-visible{background:var(--paper)}
+.mbtn.off{opacity:.45}
+.mnote{margin-left:auto;font-family:system-ui,sans-serif;font-size:.7rem;color:var(--dim)}
+.mrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #2b2b2b}
+.mrow input{flex:1 1 140px;min-width:0}
+.mrow .note{margin:0;min-width:84px}
+button.sm{padding:5px 10px}
 .savebar{border-top:1px solid #3a3a3a;padding-top:12px}
 </style>
 </head>
@@ -135,7 +149,12 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
   function normalize(s){
     s = s || {};
-    return {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice(), tiktok: (s.tiktok||[]).slice(), discord: (s.discord||[]).slice(), schematics: (s.schematics||[]).slice(), schematicImages: (s.schematicImages||[]).slice()};
+    var d = {title: s.title || 'Welcome', subtitle: s.subtitle || '', links: (s.links||[]).slice(), builds: (s.builds||[]).slice(), tiktok: (s.tiktok||[]).slice(), discord: (s.discord||[]).slice(), schematics: (s.schematics||[]).slice(), schematicImages: (s.schematicImages||[]).slice(), modTitle: s.modTitle || 'MINECRAFT', modButtons: s.modButtons ? s.modButtons.slice() : null};
+    if(!d.modButtons){
+      d.modButtons = d.links.map(function(l){ return {id:l.id||uid(), label:l.title||host(l.url), url:l.url}; });
+      d.links = [];
+    }
+    return d;
   }
   function shrink(file){
     return new Promise(function(resolve, reject){
@@ -204,7 +223,7 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
       return el('a',{class:'tile notch',href:href},[el('span',{class:'t',text:label}), el('span',{class:'c',text:count})]);
     }
     content.appendChild(el('div',{class:'tiles'},[
-      tile('#links','MOD LINKS',plural(data.links.length,'link')),
+      tile('#links','MOD LINKS',plural(data.modButtons.filter(function(b){ return b.url; }).length,'link')),
       tile('#schematic','SCHEMATIC',plural(data.schematics.length,'schematic')),
       tile('#builds','BUILDS & PROGRESS',plural(data.builds.length,'screenshot'))
     ]));
@@ -213,23 +232,23 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
       el('a',{class:'sbtn',href:'#discord',text:'DISCORD'})
     ]));
   }
-  function linksView(){
+  function modView(){
     content.appendChild(el('a',{class:'back',href:'#',text:'< Back to dashboard'}));
-    content.appendChild(el('h2',{class:'sec',text:'MOD LINKS'}));
-    var list = data.links;
-    if(!list.length) content.appendChild(el('div',{class:'empty',text:'No links yet.'}));
-    var grid = el('div',{class:'grid'});
-    list.forEach(function(it){
-      var thumb = it.img ? el('img',{class:'thumb',src:src(it.img),alt:it.title||'',loading:'lazy'})
-                         : el('div',{class:'ph'},[el('img',{src:LOGO,alt:''})]);
-      var meta = el('div',{class:'meta'},[el('b',{text:it.title || host(it.url)}), el('small',{text:host(it.url)})]);
-      grid.appendChild(el('div',{class:'card notch'},[
-        el('a',{class:'hit',href:it.url,target:'_blank',rel:'noopener noreferrer'},[thumb,meta]),
-        remover('links',it.id)
-      ]));
+    var wrap = el('div',{class:'menu'});
+    wrap.appendChild(el('img',{class:'mlogo',src:LOGO,alt:''}));
+    wrap.appendChild(el('h2',{class:'mtitle',text:data.modTitle}));
+    var items = data.modButtons.filter(function(x){ return editing || x.url; });
+    if(!items.length) wrap.appendChild(el('div',{class:'empty',text:'No links yet.'}));
+    var list = el('div',{class:'mlist'});
+    items.forEach(function(x){
+      var inner = el('span',{class:'in'},[el('img',{src:LOGO,alt:''}), el('span',{text:x.label}),
+        (editing && !x.url) ? el('span',{class:'mnote',text:'no link yet'}) : null]);
+      list.appendChild(x.url
+        ? el('a',{class:'mbtn',href:x.url,target:'_blank',rel:'noopener noreferrer'},[inner])
+        : el('div',{class:'mbtn off',title:'No link yet'},[inner]));
     });
-    content.appendChild(grid);
-    if(list.length > 6) content.appendChild(el('a',{class:'back bottom',href:'#',text:'< Back to dashboard'}));
+    wrap.appendChild(list);
+    content.appendChild(wrap);
   }
   function imageGrid(list, kind){
     gallery = list;
@@ -291,7 +310,7 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
       content.appendChild(el('div',{class:'empty',text: loadError || 'Loading...'}));
     }else{
       var r = route();
-      if(r === 'links') linksView(); else if(r === 'builds') buildsView(); else if(r === 'tiktok' || r === 'discord') socialView(r); else if(r === 'schematic') socialView('schematics'); else dashboard();
+      if(r === 'links') modView(); else if(r === 'builds') buildsView(); else if(r === 'tiktok' || r === 'discord') socialView(r); else if(r === 'schematic') socialView('schematics'); else dashboard();
     }
     if(editing) refreshPanel();
   }
@@ -406,6 +425,60 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
     ]));
   }
 
+  function modPane(){
+    var head = el('input',{type:'text',value:data.modTitle});
+    head.oninput = function(){ data.modTitle = head.value; touch(); };
+    var list = el('div',{class:'modlist'});
+    function changed(){ refresh(); touch(); }
+    function refresh(){
+      list.textContent = '';
+      if(!data.modButtons.length) list.appendChild(el('p',{class:'note',text:'No buttons yet. Add one below, or add the 5 standard buttons.'}));
+      data.modButtons.forEach(function(b, i){
+        var n = el('input',{type:'text',value:b.label,placeholder:'Button name'});
+        var u = el('input',{type:'url',value:b.url,placeholder:'Paste link here'});
+        var st = el('span',{class:'note',text:b.url ? 'link ok' : 'no link yet'});
+        n.oninput = function(){ b.label = n.value; touch(); };
+        u.oninput = function(){
+          var v = u.value.trim(), ok = safeUrl(v);
+          b.url = ok; st.textContent = !v ? 'no link yet' : (ok ? 'link ok' : 'not a valid link');
+          touch();
+        };
+        function move(d){ var j = i + d; if(j < 0 || j >= data.modButtons.length) return; var t = data.modButtons[i]; data.modButtons[i] = data.modButtons[j]; data.modButtons[j] = t; changed(); }
+        list.appendChild(el('div',{class:'mrow'},[n, u, st,
+          el('button',{class:'sm',text:'Up',title:'Move up',onclick:function(){ move(-1); }}),
+          el('button',{class:'sm',text:'Down',title:'Move down',onclick:function(){ move(1); }}),
+          el('button',{class:'sm',text:'x',title:'Delete',onclick:function(){
+            if(!confirm('Delete the button "' + b.label + '"?')) return;
+            data.modButtons.splice(i, 1); changed(); say('Deleted. Press Publish to website.');
+          }})]));
+      });
+    }
+    var an = el('input',{type:'text',placeholder:'Button name, e.g. Shaderpacks'});
+    var au = el('input',{type:'url',placeholder:'Paste link (can add later)'});
+    var add = el('button',{class:'primary',text:'Add button',onclick:function(){
+      var name = an.value.trim();
+      if(!name){ alert('Type a button name first.'); return; }
+      if(au.value.trim() && !safeUrl(au.value)){ alert('That link is not valid.'); return; }
+      data.modButtons.push({id:uid(), label:name, url:safeUrl(au.value)});
+      an.value = ''; au.value = ''; changed(); say('Added the button ' + name + '. Press Publish to website.');
+    }});
+    var preset = el('button',{text:'Add the 5 standard buttons',onclick:function(){
+      var names = ['Mods','Resources_Packs','Schematics','Shaderpacks','Config'];
+      var have = data.modButtons.map(function(x){ return x.label.toLowerCase(); }), n = 0;
+      names.forEach(function(nm){ if(have.indexOf(nm.toLowerCase()) < 0){ data.modButtons.push({id:uid(), label:nm, url:''}); n++; } });
+      changed(); say(n ? 'Added ' + n + ' button' + (n===1?'':'s') + '. Paste a link into each one.' : 'Those buttons already exist.');
+    }});
+    refresh();
+    return el('div',{},[
+      field('Page heading', head),
+      el('p',{class:'note',text:'Paste a link inside each button. Visitors only see buttons that have a link.'}),
+      list,
+      el('h3',{class:'psub',text:'Add a button'}),
+      el('div',{class:'row'},[an, au]),
+      el('div',{class:'row'},[add, preset])
+    ]);
+  }
+
   var imgInputs = {}, activeTab = '';
   function imageUploader(kind, key){
     var cap = el('input',{type:'text'});
@@ -492,7 +565,7 @@ h3.subsec{font-family:"Press Start 2P","Courier New",monospace;font-size:.8rem;f
       imageUploader('schematicImages','schem')
     ]);
 
-    var defs = [['text','WELCOME TEXT',textPane], ['links','MOD LINKS',linkPane('links','MOD LINKS',false)],
+    var defs = [['text','WELCOME TEXT',textPane], ['links','MOD LINKS',modPane()],
                 ['schematics','SCHEMATIC',schemPane], ['builds','BUILDS & PROGRESS',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
                 ['discord','DISCORD',linkPane('discord','DISCORD',true)]];
     var tabs = el('div',{class:'otabs'}), panes = {}, btns = {}, current = '';
