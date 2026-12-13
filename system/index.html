@@ -225,7 +225,7 @@ button.sm{padding:5px 10px}
     content.appendChild(el('div',{class:'tiles'},[
       tile('#links','MOD LINKS',plural(data.modButtons.filter(function(b){ return b.url; }).length,'link')),
       tile('#schematic','SCHEMATIC',plural(data.schematics.length,'schematic')),
-      tile('#builds','BUILDS & PROGRESS',plural(data.builds.length,'screenshot'))
+      tile('#builds','SCREENSHOTS',plural(data.builds.length,'screenshot'))
     ]));
     content.appendChild(el('div',{class:'socials'},[
       el('a',{class:'sbtn',href:'#tiktok',text:'TIKTOK'}),
