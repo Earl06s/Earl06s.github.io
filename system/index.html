@@ -106,6 +106,12 @@ a.mbtn:hover,a.mbtn:focus-visible{background:var(--paper)}
 .mrow input{flex:1 1 140px;min-width:0}
 .mrow .note{margin:0;min-width:84px}
 button.sm{padding:5px 10px}
+.socials{align-items:center}
+.mbtn.inl{display:inline-block}
+.mbtn.inl .in{padding:8px 16px;font-size:.8rem;gap:10px}
+.mbtn.inl .in img{width:22px;height:22px}
+.card .meta input[type=text]{width:100%;padding:6px 8px;font-size:.88rem;margin-bottom:4px}
+.plogin{max-width:520px}
 .savebar{border-top:1px solid #3a3a3a;padding-top:12px}
 </style>
 </head>
@@ -191,9 +197,15 @@ button.sm{padding:5px 10px}
   function show(i){
     if(!gallery.length) return;
     gi = (i + gallery.length) % gallery.length;
-    vimg.src = src(gallery[gi].img);
-    vcap.textContent = [gallery[gi].title, gallery[gi].date].filter(Boolean).join('  -  ');
+    var it = gallery[gi];
+    vcap.textContent = [it.title || it.name, it.date].filter(Boolean).join('  -  ');
     viewer.style.display = 'flex';
+    if(gallery.isPriv && !pending[it.img] && it.img.indexOf('data:') !== 0){
+      vimg.removeAttribute('src');
+      loadPriv(it.img).then(function(u){ if(gallery[gi] === it) vimg.src = u; }).catch(function(){});
+      return;
+    }
+    vimg.src = src(it.img);
   }
   function hide(){ viewer.style.display = 'none'; vimg.removeAttribute('src'); }
   viewer.onclick = hide;
@@ -208,7 +220,7 @@ button.sm{padding:5px 10px}
   });
 
   var ownerOn = false, editing = false;
-  function route(){ var h = location.hash.replace('#',''); return (h==='links'||h==='builds'||h==='tiktok'||h==='discord'||h==='schematic') ? h : ''; }
+  function route(){ var h = location.hash.replace('#',''); return (h==='links'||h==='builds'||h==='tiktok'||h==='discord'||h==='schematic'||h==='private') ? h : ''; }
   function plural(n, w){ return n + ' ' + w + (n===1?'':'s'); }
   function remover(kind, id){
     return editing ? el('button',{class:'del',text:'x',title:'Delete',onclick:function(e){ e.stopPropagation(); removeItem(kind,id); }}) : null;
@@ -229,7 +241,8 @@ button.sm{padding:5px 10px}
     ]));
     content.appendChild(el('div',{class:'socials'},[
       el('a',{class:'sbtn',href:'#tiktok',text:'TIKTOK'}),
-      el('a',{class:'sbtn',href:'#discord',text:'DISCORD'})
+      el('a',{class:'sbtn',href:'#discord',text:'DISCORD'}),
+      el('a',{class:'mbtn inl',href:'#private'},[el('span',{class:'in'},[el('img',{src:LOGO,alt:''}), el('span',{text:'Private'})])])
     ]));
   }
   function modView(){
@@ -310,7 +323,7 @@ button.sm{padding:5px 10px}
       content.appendChild(el('div',{class:'empty',text: loadError || 'Loading...'}));
     }else{
       var r = route();
-      if(r === 'links') modView(); else if(r === 'builds') buildsView(); else if(r === 'tiktok' || r === 'discord') socialView(r); else if(r === 'schematic') socialView('schematics'); else dashboard();
+      if(r === 'links') modView(); else if(r === 'builds') buildsView(); else if(r === 'tiktok' || r === 'discord') socialView(r); else if(r === 'schematic') socialView('schematics'); else if(r === 'private') privateView(); else dashboard();
     }
     if(editing) refreshPanel();
   }
@@ -617,7 +630,7 @@ button.sm{padding:5px 10px}
   }
 
   document.addEventListener('paste', function(e){
-    if(!editing) return;
+    if(!editing || route() === 'private') return;
     var files = [], items = (e.clipboardData && e.clipboardData.items) || [];
     for(var i=0;i<items.length;i++) if(items[i].type.indexOf('image/')===0) files.push(items[i].getAsFile());
     if(files.length){
@@ -626,10 +639,208 @@ button.sm{padding:5px 10px}
       inp.files = dt.files; inp.onchange();
     }
   });
-  window.addEventListener('beforeunload', function(e){ if(dirty){ e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function(e){ if(dirty || pdirty){ e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('hashchange', function(){
     if(location.hash === '#owner'){ enterOwner(); return; }
     render();
+  });
+
+  /* ---------- PRIVATE area: files live in a separate PRIVATE GitHub repo, opened only with a key ---------- */
+  function makeGH(getCfg, getTok){
+    function API(){ var c = getCfg(); return 'https://api.github.com/repos/' + c.owner + '/' + c.repo; }
+    function hdr(accept){ return {'Authorization':'Bearer ' + getTok(), 'Accept': accept || 'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'}; }
+    function ref(){ return '?ref=' + encodeURIComponent(getCfg().branch); }
+    async function req(method, url, body){
+      var r = await fetch(url, {method: method, headers: hdr(), body: body ? JSON.stringify(body) : undefined});
+      var j = null; try{ j = await r.json(); }catch(e){}
+      return {status: r.status, json: j};
+    }
+    function err(r){ return (r.json && r.json.message) || ('HTTP ' + r.status); }
+    async function getFile(rel){
+      var r = await req('GET', API() + '/contents/' + encodeURI(rel) + ref());
+      if(r.status === 404) return null;
+      if(r.status !== 200) throw new Error(err(r));
+      return r.json;
+    }
+    async function getBlob(rel){
+      var r = await fetch(API() + '/contents/' + encodeURI(rel) + ref(), {headers: hdr('application/vnd.github.raw+json')});
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return new Blob([await r.arrayBuffer()], {type:'image/jpeg'});
+    }
+    async function putFile(rel, b64, msg, sha){
+      var body = {message: msg, content: b64, branch: getCfg().branch};
+      if(sha) body.sha = sha;
+      var url = API() + '/contents/' + encodeURI(rel);
+      var r = await req('PUT', url, body);
+      if(r.status === 422 || r.status === 409){
+        var cur = await getFile(rel);
+        if(cur){ body.sha = cur.sha; r = await req('PUT', url, body); }
+      }
+      if(r.status !== 200 && r.status !== 201) throw new Error(err(r));
+    }
+    async function delFile(rel){
+      var cur = await getFile(rel);
+      if(!cur) return;
+      await req('DELETE', API() + '/contents/' + encodeURI(rel), {message: 'Remove ' + rel, sha: cur.sha, branch: getCfg().branch});
+    }
+    return {repo: function(){ return req('GET', API()); }, getFile: getFile, getBlob: getBlob, putFile: putFile, delFile: delFile};
+  }
+
+  var PT = 'board-ptoken', PC = 'board-pcfg';
+  var pcfg = {owner: defCfg().owner, repo: 'private-files', branch: 'main'};
+  try{ var spc = JSON.parse(ls(PC) || 'null'); if(spc) pcfg = spc; }catch(e){}
+  var ptoken = ss(PT) || '', pdata = null, pdirty = false, pbusy = false, ploading = false;
+  var premoved = [], pmsg = '', pmsgEl = null, psaveBtn = null, pblobs = [], plmap = {};
+  var pgh = makeGH(function(){ return pcfg; }, function(){ return ptoken; });
+
+  function psay(t){ pmsg = t; if(pmsgEl) pmsgEl.textContent = t; }
+  function pRefresh(){
+    if(!psaveBtn) return;
+    psaveBtn.disabled = pbusy;
+    psaveBtn.textContent = pbusy ? 'Saving...' : (pdirty ? 'Save changes' : 'Save changes (no changes)');
+  }
+  function loadPriv(p){
+    if(pending[p]) return Promise.resolve(pending[p]);
+    if(plmap[p]) return plmap[p];
+    plmap[p] = pgh.getBlob(p).then(function(b){
+      var u = URL.createObjectURL(b); pending[p] = u; pblobs.push(p); delete plmap[p]; return u;
+    }, function(e){ delete plmap[p]; throw e; });
+    return plmap[p];
+  }
+  async function privOpen(){
+    ploading = true;
+    try{
+      var r = await pgh.repo();
+      if(r.status === 401) throw new Error('That key was not accepted.');
+      if(r.status === 404) throw new Error('This key cannot see the private repository ' + pcfg.owner + '/' + pcfg.repo + '. Check the name under Advanced, and that the key has access to that repository.');
+      if(r.status !== 200) throw new Error((r.json && r.json.message) || ('HTTP ' + r.status));
+      if(r.json && r.json.private === false) throw new Error('That repository is public, so anyone could see these images. Make it private first (repository Settings, Danger Zone, Change visibility).');
+      if(r.json && r.json.permissions && r.json.permissions.push === false) throw new Error('This key can only read. Give it Contents: Read and write.');
+      var f = await pgh.getFile('data.json');
+      pdata = {items: (f && f.content) ? (JSON.parse(fromB64(f.content)).items || []) : []};
+      ss(PT, ptoken); ls(PC, JSON.stringify(pcfg)); pmsg = '';
+    }catch(e){ ptoken = ''; ss(PT, null); pdata = null; pmsg = e.message; }
+    ploading = false; render();
+  }
+  function privLock(){
+    if(pdirty && !confirm('You have unsaved changes. Lock anyway?')) return;
+    ptoken = ''; ss(PT, null); pdata = null; pdirty = false; premoved = [];
+    pblobs.forEach(function(p){ try{ URL.revokeObjectURL(pending[p]); }catch(e){} delete pending[p]; });
+    pblobs = []; pmsg = ''; psaveBtn = null; pmsgEl = null; hide(); render();
+  }
+  async function addPriv(files){
+    var list = Array.prototype.filter.call(files, function(f){ return f.type.indexOf('image/') === 0; });
+    if(!list.length){ psay('Those files are not images.'); return; }
+    var made = [], today = new Date().toISOString().slice(0,10);
+    for(var i=0;i<list.length;i++){
+      psay('Preparing image ' + (i+1) + ' of ' + list.length + '...');
+      try{ made.push({id:uid(), name:(list[i].name || '').replace(/\.[^.]+$/, ''), img:await shrink(list[i]), date:today}); }catch(e){}
+    }
+    pdata.items = made.concat(pdata.items); pdirty = true;
+    psay('Added ' + made.length + ' image' + (made.length===1?'':'s') + '. Press Save changes.'); render();
+  }
+  async function privSave(){
+    if(pbusy) return;
+    if(!pdirty){ psay('No changes to save.'); return; }
+    pbusy = true; pRefresh();
+    try{
+      var ups = pdata.items.filter(function(it){ return it.img.indexOf('data:') === 0; });
+      for(var i=0;i<ups.length;i++){
+        var it = ups[i], p = 'img/' + it.id + '.jpg';
+        psay('Uploading image ' + (i+1) + ' of ' + ups.length + '...');
+        await pgh.putFile(p, it.img.split(',')[1], 'Add image');
+        pending[p] = it.img; it.img = p;
+      }
+      psay('Saving...');
+      var cur = await pgh.getFile('data.json');
+      var out = {items: pdata.items.map(function(x){ return {id:x.id, name:x.name || '', img:x.img, date:x.date || ''}; })};
+      await pgh.putFile('data.json', toB64(JSON.stringify(out, null, 1)), 'Update private data', cur ? cur.sha : undefined);
+      for(var k=0;k<premoved.length;k++){ try{ await pgh.delFile(premoved[k]); }catch(e){} }
+      premoved = []; pdirty = false; psay('Saved to your private repository.');
+    }catch(e){ psay('Could not save: ' + e.message); }
+    pbusy = false; pRefresh();
+  }
+
+  function privLogin(){
+    var tok = el('input',{type:'password',placeholder:'Paste your GitHub key',autocomplete:'off'});
+    var o = el('input',{type:'text',value:pcfg.owner}), r = el('input',{type:'text',value:pcfg.repo}), b = el('input',{type:'text',value:pcfg.branch});
+    var msg = el('p',{class:'status',text:pmsg});
+    var go = el('button',{class:'primary',text:'Open',onclick:function(){
+      if(!tok.value.trim()){ msg.textContent = 'Paste your key first.'; return; }
+      pcfg = {owner:o.value.trim(), repo:r.value.trim(), branch:b.value.trim() || 'main'};
+      ptoken = tok.value.trim(); pmsg = ''; render();
+    }});
+    tok.onkeydown = function(e){ if(e.key === 'Enter') go.click(); };
+    content.appendChild(el('div',{class:'admin plogin'},[
+      el('h2',{text:'Private area'}),
+      el('p',{class:'note',text:'Enter your GitHub key to open this area. It is only kept until you close this tab.'}),
+      tok,
+      el('details',{style:'margin:10px 0'},[el('summary',{text:'Advanced: private repository'}), el('div',{class:'row',style:'margin-top:8px'},[o,r,b])]),
+      el('div',{class:'row'},[go]),
+      msg
+    ]));
+  }
+  function privGallery(){
+    var items = pdata.items; items.isPriv = true; gallery = items;
+    var pick = el('input',{type:'file',accept:'image/*',multiple:'multiple',style:'display:none'});
+    pick.onchange = function(){ addPriv(pick.files); pick.value = ''; };
+    var drop = el('div',{class:'drop',text:'Click or drop images here. You can also press Ctrl+V to paste screenshots.',onclick:function(){ pick.click(); }});
+    drop.ondragover = function(e){ e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = function(){ drop.classList.remove('over'); };
+    drop.ondrop = function(e){ e.preventDefault(); drop.classList.remove('over'); addPriv(e.dataTransfer.files); };
+    psaveBtn = el('button',{class:'primary',onclick:privSave});
+    pmsgEl = el('p',{class:'status',text:pmsg});
+    content.appendChild(el('div',{class:'admin'},[
+      el('h2',{text:'Private images'}), drop, pick,
+      el('div',{class:'row'},[psaveBtn, el('button',{text:'Lock',onclick:privLock})]),
+      pmsgEl,
+      el('p',{class:'note',text:'Type in a name box to rename an image. Nothing is saved until you press Save changes.'})
+    ]));
+    pRefresh();
+    if(!items.length) content.appendChild(el('div',{class:'empty',text:'No private images yet.'}));
+    var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var im = en.target;
+        loadPriv(im.dataset.p).then(function(u){ im.src = u; }).catch(function(){ im.alt = 'could not load'; });
+      });
+    }, {rootMargin:'200px'}) : null;
+    var grid = el('div',{class:'grid'});
+    items.forEach(function(it, i){
+      var im = el('img',{class:'thumb',alt:it.name || ''});
+      if(it.img.indexOf('data:') === 0 || pending[it.img]) im.src = src(it.img);
+      else{ im.dataset.p = it.img; if(io) io.observe(im); else loadPriv(it.img).then(function(u){ im.src = u; }); }
+      var open = function(){ gallery = items; show(i); };
+      var hit = el('div',{class:'hit',tabindex:'0',role:'button',onclick:open,onkeydown:function(e){ if(e.key==='Enter') open(); }},[im]);
+      var nm = el('input',{type:'text',value:it.name || '',placeholder:'Name'});
+      nm.oninput = function(){ it.name = nm.value; pdirty = true; pRefresh(); };
+      var del = el('button',{class:'del',text:'x',title:'Delete',onclick:function(){
+        if(!confirm('Delete this image?')) return;
+        if(it.img.indexOf('img/') === 0) premoved.push(it.img);
+        pdata.items = pdata.items.filter(function(x){ return x !== it; });
+        pdirty = true; psay('Deleted. Press Save changes.'); render();
+      }});
+      grid.appendChild(el('div',{class:'card notch'},[hit, el('div',{class:'meta'},[nm, it.date ? el('small',{text:it.date}) : null]), del]));
+    });
+    content.appendChild(grid);
+  }
+  function privateView(){
+    content.appendChild(el('a',{class:'back',href:'#',text:'< Back to dashboard'}));
+    content.appendChild(el('h2',{class:'sec',text:'PRIVATE'}));
+    if(pdata){ privGallery(); return; }
+    if(ptoken){
+      if(!ploading) privOpen();
+      content.appendChild(el('div',{class:'empty',text:'Opening...'}));
+      return;
+    }
+    privLogin();
+  }
+  document.addEventListener('paste', function(e){
+    if(route() !== 'private' || !pdata) return;
+    var files = [], items = (e.clipboardData && e.clipboardData.items) || [];
+    for(var i=0;i<items.length;i++) if(items[i].type.indexOf('image/')===0) files.push(items[i].getAsFile());
+    if(files.length) addPriv(files);
   });
 
   function enterOwner(){
