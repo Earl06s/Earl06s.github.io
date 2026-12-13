@@ -268,7 +268,7 @@ button.sm{padding:5px 10px}
   }
   function buildsView(){
     content.appendChild(el('a',{class:'back',href:'#',text:'< Back to dashboard'}));
-    content.appendChild(el('h2',{class:'sec',text:'BUILDS & PROGRESS'}));
+    content.appendChild(el('h2',{class:'sec',text:'SCREENSHOT'}));
     if(!data.builds.length) content.appendChild(el('div',{class:'empty',text:'No screenshots yet.'}));
     content.appendChild(imageGrid(data.builds, 'builds'));
     bottomBack(data.builds.length);
@@ -566,7 +566,7 @@ button.sm{padding:5px 10px}
     ]);
 
     var defs = [['text','WELCOME TEXT',textPane], ['links','MOD LINKS',modPane()],
-                ['schematics','SCHEMATIC',schemPane], ['builds','BUILDS & PROGRESS',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
+                ['schematics','SCHEMATIC',schemPane], ['builds','SCREENSHOT',buildsPane], ['tiktok','TIKTOK',linkPane('tiktok','TIKTOK',true)],
                 ['discord','DISCORD',linkPane('discord','DISCORD',true)]];
     var tabs = el('div',{class:'otabs'}), panes = {}, btns = {}, current = '';
     defs.forEach(function(d){
